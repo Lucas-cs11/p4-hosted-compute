@@ -17,13 +17,13 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 export PYTHONHASHSEED=0 TZ=UTC
 {
-    git init -q "$work/run"
-    cd "$work/run"
-    git remote add upstream "$repository"
-    git fetch -q --depth 1 upstream refs/heads/inputs
-    [[ "$(git rev-parse FETCH_HEAD)" == "$baseline" ]]
-    git checkout -q --detach "$baseline"
-    claim="$(printf 'slot=%s run=%s\n' "$slot" "$GITHUB_RUN_ID" | git commit-tree 'HEAD^{tree}' -p HEAD)"
+    git init -q "$work/run" &&
+    cd "$work/run" &&
+    git remote add upstream "$repository" &&
+    git fetch -q --depth 1 upstream refs/heads/inputs &&
+    [[ "$(git rev-parse FETCH_HEAD)" == "$baseline" ]] &&
+    git checkout -q --detach "$baseline" &&
+    claim="$(printf 'slot=%s run=%s\n' "$slot" "$GITHUB_RUN_ID" | git commit-tree 'HEAD^{tree}' -p HEAD)" &&
     git push -q --force-with-lease="refs/heads/claim-$slot:" upstream "$claim:refs/heads/claim-$slot"
 } >"$work/transport.log" 2>&1 || { echo 'Private input or one-attempt claim check failed.'; exit 1; }
 set +e

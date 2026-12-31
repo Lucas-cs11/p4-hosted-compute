@@ -1,7 +1,8 @@
 name: Hosted compute
 on:
   workflow_dispatch:
-permissions: {}
+permissions:
+  contents: read
 concurrency:
   group: frozen-compute
   cancel-in-progress: false
