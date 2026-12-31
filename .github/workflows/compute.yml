@@ -1,0 +1,46 @@
+name: Hosted compute
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: frozen-compute
+  cancel-in-progress: false
+env:
+  EXCHANGE_REPOSITORY: ${{ secrets.EXCHANGE_REPOSITORY }}
+  EXCHANGE_COMMIT: ${{ secrets.EXCHANGE_COMMIT }}
+jobs:
+  control:
+    if: github.run_attempt == 1 && github.ref == 'refs/heads/main'
+    environment: frozen-compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run initial batch
+        env:
+          EXCHANGE_KEY: ${{ secrets.EXCHANGE_KEY }}
+        run: bash ci/compute.sh 00
+  batch:
+    needs: control
+    if: always() && !cancelled() && github.run_attempt == 1 && github.ref == 'refs/heads/main'
+    environment: frozen-compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        slot: ['01','02','03','04','05','06','07','08','09','10']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.slot != '01' || needs.control.result == 'success'
+        with:
+          persist-credentials: false
+      - name: Run batch
+        if: matrix.slot != '01' || needs.control.result == 'success'
+        env:
+          EXCHANGE_KEY: ${{ secrets.EXCHANGE_KEY }}
+          SLOT: ${{ matrix.slot }}
+        run: bash ci/compute.sh "$SLOT"
