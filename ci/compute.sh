@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$GITHUB_RUN_ATTEMPT" == 1 && "$GITHUB_REF" == refs/heads/main ]]
-[[ "$1" =~ ^(0[0-9]|10)$ ]]
+[[ "$1" =~ ^1[1-5]$ ]]
 slot="$1"
 umask 077
 work="$(mktemp -d)"
@@ -20,7 +20,7 @@ export PYTHONHASHSEED=0 TZ=UTC
     git init -q "$work/run" &&
     cd "$work/run" &&
     git remote add upstream "$repository" &&
-    git fetch -q --depth 1 upstream refs/heads/inputs &&
+    git fetch -q --depth 1 upstream refs/heads/order45-extension &&
     [[ "$(git rev-parse FETCH_HEAD)" == "$baseline" ]] &&
     git checkout -q --detach "$baseline" &&
     claim="$(printf 'slot=%s run=%s\n' "$slot" "$GITHUB_RUN_ID" | git commit-tree 'HEAD^{tree}' -p HEAD)" &&
@@ -32,9 +32,7 @@ set +e
     echo '556b75b42081783f429b79bf89156eff2afa427f7df22f3592784e22d1fb3dee  core.tar.gz' | sha256sum -c
     tar -xzf core.tar.gz
     (cd input_frozen && sha256sum -c SHA256SUMS)
-    shard="$(sed -n "$((10#$slot + 1))p" aliases.txt)"
-    test -n "$shard"
-    python3 -B p4_stage_a/shard_run.py "$shard"
+    python3 -B p4_stage_a/shard_run.py "$slot"
 ) >"$work/execution.log" 2>&1
 scientific_status=$?
 set -e
